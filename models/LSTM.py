@@ -40,4 +40,30 @@ class SimpleLSTM(nn.Module):
         logits = self.fc(last)
         return logits
     
+class TinyProjectedLSTM(nn.Module):
+    def __init__(self, input_size, proj_size=8, hidden_size=8, dropout=0.5):
+        super().__init__()
 
+        self.feature_projector = nn.Sequential(
+            nn.Linear(input_size, proj_size),
+            nn.ReLU(),
+            nn.LayerNorm(proj_size),
+            nn.Dropout(dropout)
+        )
+
+        self.lstm = nn.LSTM(
+            input_size=proj_size,
+            hidden_size=hidden_size,
+            batch_first=True
+        )
+
+        self.classifier = nn.Sequential(
+            nn.Dropout(dropout),
+            nn.Linear(hidden_size, 1)
+        )
+
+    def forward(self, x):
+        x = self.feature_projector(x)
+        out, _ = self.lstm(x)
+        last = out[:, -1, :]
+        return self.classifier(last)
